@@ -97,7 +97,7 @@ svg.mini{width:64px;height:44px;background:color-mix(in srgb,var(--ink) 5%,trans
 #v-semana .clipbox.done{display:none}
 .cbl{display:inline-flex;align-items:center;cursor:pointer}
 .ph video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.ph.big:has(video){aspect-ratio:9/12;max-height:46vh;max-width:340px}
+.ph.big:has(video){aspect-ratio:9/12;max-height:46vh;max-width:340px}.ph.big.sq{aspect-ratio:1;max-width:360px}
 .vbadge{display:inline-block;font-size:11px;font-weight:700;background:var(--red);color:#fff;border-radius:4px;padding:0 5px;vertical-align:middle}
 .gpsrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;margin:6px 0}.gpsrow span{color:var(--mute);font-size:14.5px;max-width:40ch}
 .runcta{display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:rgba(49,49,53,.92);border:1px solid var(--red);border-radius:14px;padding:14px 16px;margin:22px 0 8px}.runcta>div{flex:1 1 240px}.runcta h3{margin:0 0 4px}.runcta p{margin:0;color:var(--mute)}.runcta .go{width:auto;margin:0;padding:12px 22px;font-size:22px}
@@ -857,9 +857,11 @@ const live=new Set();
 function figEl(key,cls){const an=A[EX[key]?EX[key][1]:key]||A.stand;return `<svg class="fig ${cls||''}" viewBox="0 0 300 205" data-an="${EX[key]?EX[key][1]:key}" aria-hidden="true">${figSVG(an,0)}</svg>`}
 let VIS=LS.get('vis','foto');
 let CLIPS={};
-function visEl(k,cls){const sg=typeof segEl==='function'?segEl(k,cls):null;if(sg)return sg;if(VIS==='foto'&&CLIPS[k]&&cls!=='mini'&&cls!=='card')return `<div class="ph ${cls||''}"><video src="${CLIPS[k]}" muted loop autoplay playsinline preload="auto"></video></div>`;
+const ANIMV={interm:'ida-vuelta',pasada:'carrera',trote:'carrera',progresivas:'carrera',sprint:'carrera',batlat:'batidas-laterales'};
+function visEl(k,cls){const sg=typeof segEl==='function'?segEl(k,cls):null;if(sg)return sg;
+ if(VIS==='foto'&&ANIMV[k]){const b='img/anim/'+ANIMV[k];return (cls==='mini'||cls==='card')?`<div class="ph ${cls}"><img src="${b}.jpg" alt="" loading="lazy"></div>`:`<div class="ph ${cls||''} sq"><video src="${b}.mp4" poster="${b}.jpg" muted loop autoplay playsinline preload="auto"></video></div>`}if(VIS==='foto'&&CLIPS[k]&&cls!=='mini'&&cls!=='card')return `<div class="ph ${cls||''}"><video src="${CLIPS[k]}" muted loop autoplay playsinline preload="auto"></video></div>`;
  if(VIS==='foto'&&PH[k]){const p=PH[k];return `<div class="ph ${cls||''}"><img src="${p[0]}" alt="" loading="lazy" decoding="async">${p[1]?`<img src="${p[1]}" alt="" loading="lazy" decoding="async" class="b">`:''}</div>`}return figEl(k,cls)}
-const vt=k=>(PH[k]||CLIPS[k]||(typeof CLIPSEG!=='undefined'&&CLIPSEG[k]))?`<button class="vt" data-vis="${k}">${VIS==='foto'?'Ver dibujo animado':(CLIPS[k]?'Ver video':'Ver fotos')}</button>`:'';
+const vt=k=>(PH[k]||CLIPS[k]||ANIMV[k]||(typeof CLIPSEG!=='undefined'&&CLIPSEG[k]))?`<button class="vt" data-vis="${k}">${VIS==='foto'?'Ver dibujo animado':(CLIPS[k]?'Ver video':'Ver fotos')}</button>`:'';
 // ---------- videos de los TikToks (guardados solo en este teléfono) ----------
 function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('plan-rugby',1);r.onupgradeneeded=()=>r.result.createObjectStore('clips');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
 async function idbPut(map){try{const db=await idb();const tx=db.transaction('clips','readwrite');for(const k in map)tx.objectStore('clips').put(map[k],k);await new Promise(r=>{tx.oncomplete=r;tx.onerror=r})}catch(e){}}
