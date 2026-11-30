@@ -391,13 +391,18 @@ function propsSVG(an,k,where){
     }}
   return s;
 }
+const PAL={skin:'#e9b48e',skinF:'#b8866a',jer:'#d8342c',jerF:'#9a231d',sho:'#f1f1ef',shoF:'#a9a9ad',sock:'#d8342c',sockF:'#8e2019',shoe:'#2b2b2f',hair:'#3a2a20'};
+function seg(a,b,w,c){return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`}
+const mix=(a,b,t)=>[+(a[0]+(b[0]-a[0])*t).toFixed(1),+(a[1]+(b[1]-a[1])*t).toFixed(1)];
+function legSVG(L,far){const[h,k,a,t]=L;return seg(h,k,16,far?PAL.shoF:PAL.sho)+seg(k,a,12,far?PAL.skinF:PAL.skin)+seg(mix(k,a,.62),a,12.5,far?PAL.sockF:PAL.sock)+seg(a,t,10,PAL.shoe)}
+function armSVG(A,far){const[s,e,w]=A;return seg(s,e,11,far?PAL.skinF:PAL.skin)+seg(s,mix(s,e,.5),14,far?PAL.jerF:PAL.jer)+seg(e,w,10,far?PAL.skinF:PAL.skin)+`<circle cx="${w[0]}" cy="${w[1]}" r="5.5" fill="${far?PAL.skinF:PAL.skin}"/>`}
 function figSVG(an,ms){
   const k=place(an,poseAt(an,ms));
-  const far=pl(k.Rl)+pl(k.B);
-  let body=`M${k.H.join(' ')}L${k.N.join(' ')}`+pl(k.L)+pl(k.A);
-  if(k.front)body+=`M${k.hl.join(' ')}L${k.hr.join(' ')}M${k.sl.join(' ')}L${k.sr.join(' ')}`;
-  const eye=k.front?'':`<circle class="eye" cx="${(k.C[0]+k.fv[0]*5).toFixed(1)}" cy="${(k.C[1]+k.fv[1]*5).toFixed(1)}" r="2.2"/>`;
-  return `<line class="gnd" x1="0" y1="${GY+1}" x2="300" y2="${GY+1}"/>${propsSVG(an,k,'back')}<path class="far" d="${far}"/><path class="body" d="${body}"/><circle class="head" cx="${k.C[0]}" cy="${k.C[1]}" r="11"/>${eye}${propsSVG(an,k,'front')}`;
+  const torso=k.front?`<path d="M${k.sl.join(' ')}L${k.sr.join(' ')}L${k.hr.join(' ')}L${k.hl.join(' ')}Z" fill="${PAL.jer}" stroke="${PAL.jer}" stroke-width="14" stroke-linejoin="round"/>`:seg(k.H,k.N,24,PAL.jer)+seg(k.H,mix(k.H,k.N,.18),25,PAL.sho);
+  const hip=k.front?seg(k.hl,k.hr,18,PAL.sho):'';
+  const fv=k.fv,C=k.C,hx=(C[0]-fv[0]*4).toFixed(1),hy=(C[1]-fv[1]*4).toFixed(1);
+  const head=`<circle cx="${C[0]}" cy="${C[1]}" r="12.5" fill="${PAL.skin}"/>`+(k.front?`<path d="M${C[0]-12.5} ${C[1]-1}a12.5 12.5 0 0 1 25 0q-12-7-25 0z" fill="${PAL.hair}"/>`:`<circle cx="${hx}" cy="${hy}" r="10.5" fill="${PAL.hair}" clip-path="none"/><circle cx="${(C[0]+fv[0]*2).toFixed(1)}" cy="${(C[1]+fv[1]*2).toFixed(1)}" r="10" fill="${PAL.skin}"/><circle cx="${(C[0]+fv[0]*6.5).toFixed(1)}" cy="${(C[1]+fv[1]*6.5-1.5).toFixed(1)}" r="1.9" fill="#222"/>`);
+  return `<line class="gnd" x1="0" y1="${GY+1}" x2="300" y2="${GY+1}"/>${propsSVG(an,k,'back')}${legSVG(k.Rl,true)}${armSVG(k.B,true)}${hip}${torso}${seg(k.N,mix(k.N,C,.35),9,PAL.skin)}${legSVG(k.L,false)}${head}${armSVG(k.A,false)}${propsSVG(an,k,'front')}`;
 }
 
 // ===== Biblioteca de animaciones =====
