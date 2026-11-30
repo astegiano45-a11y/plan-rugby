@@ -111,6 +111,11 @@ svg.mini{width:64px;height:44px;background:color-mix(in srgb,var(--ink) 5%,trans
 .groute{width:100%;max-width:440px;height:auto;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;margin:8px 0}.groute .rt{fill:none;stroke:var(--red);stroke-width:4;stroke-linejoin:round;stroke-linecap:round}.groute .rs{fill:var(--c)}.groute .re{fill:#fff;stroke:var(--red);stroke-width:3}
 .gacc{color:var(--mute);font-size:14.5px}.gacc.ok{color:var(--c)}.gacc.bad{color:#ff8a80}
 #gps .gctl{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.gctl #gend{font-family:"Saira Condensed",sans-serif;font-weight:700;font-size:22px}.gctl #gmain{background:linear-gradient(180deg,#e5413a,#b9241d);color:#fff;border:0;font-family:"Saira Condensed",sans-serif;font-size:30px;font-weight:800;text-transform:uppercase;grid-column:2}
+.impbox{display:grid;gap:10px;background:rgba(49,49,53,.92);border:1px solid var(--red);border-radius:14px;padding:14px 16px;margin:6px 0 18px}.impbox h3{margin:0 0 4px;font-family:"Saira Condensed",sans-serif;font-size:26px}.impbox p{margin:0;color:var(--mute)}
+.impgo{display:flex;align-items:center;justify-content:center;cursor:pointer;margin:0}.impbox.noai .impgo{display:none}
+.paste{display:flex;gap:8px}.paste input{flex:1;min-width:0;font:16px Barlow,sans-serif;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px}
+.impbox:not(.noai) .paste{display:none}.impst{color:#ff8a80!important;font-weight:600}.impst:empty{display:none}.impst.ok{color:var(--c)!important}
+.ph img.b{animation:flip 1.4s ease-in-out infinite}@keyframes flip{0%,30%{opacity:0}50%,80%{opacity:1}100%{opacity:0}}
 .credit{color:var(--mute);font-size:13px;margin-top:16px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 .chip{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;min-height:44px;font-weight:600}
@@ -213,6 +218,11 @@ svg.mini{background:rgba(255,255,255,.06)}
  <section id="v-semana" class="view"><div class="clipbox"><p class="cbt"></p><label class="chip on cbl"><span class="cbb">Cargar videos</span><input class="cbin" type="file" accept=".zip,video/mp4" multiple hidden></label></div><div id="days"></div><div id="day"></div></section>
  <section id="v-ejercicios" class="view" hidden><div class="clipbox"><p class="cbt"></p><label class="chip on cbl"><span class="cbb">Cargar videos</span><input class="cbin" type="file" accept=".zip,video/mp4" multiple hidden></label></div><input id="q" class="search" type="search" placeholder="Buscar ejercicio o músculo" aria-label="Buscar ejercicio"><div class="chips" id="libcats"></div><div id="libgrid"></div><p class="credit">Videos: recortes de los TikToks que pasaste, guardados solo en tu teléfono. Fotos: Free Exercise DB (dominio público). Donde no hay ninguno de los dos, queda el dibujo animado.</p></section>
  <section id="v-pasadas" class="view" hidden>
+  <div class="impbox" id="impbox"><div><h3>Importar rutina de un video</h3><p id="imphint"></p></div>
+   <label class="go impgo">Elegir video<input id="impin" type="file" accept="video/*" hidden></label>
+   <div class="paste"><input id="pastebox" placeholder="Pegá acá el código de una rutina" aria-label="Código de rutina"><button class="chip on" id="pastebtn">Pegar rutina</button></div>
+   <p class="impst" id="impst"></p></div>
+  <h2>Mis rutinas</h2><div class="vgrid" id="mine"></div>
   <h2>Sesiones de los videos</h2>
   <p class="snote">Cada sesión sale de un video que me pasaste. Lo que el video no mostraba (repeticiones o pausas) está marcado como sugerido. Las podés empezar directo o poner en el día que tengas elegido en la semana.</p>
   <div class="vgrid" id="vses"></div>
@@ -842,15 +852,15 @@ const live=new Set();
 function figEl(key,cls){const an=A[EX[key]?EX[key][1]:key]||A.stand;return `<svg class="fig ${cls||''}" viewBox="0 0 300 205" data-an="${EX[key]?EX[key][1]:key}" aria-hidden="true">${figSVG(an,0)}</svg>`}
 let VIS=LS.get('vis','foto');
 let CLIPS={};
-function visEl(k,cls){if(VIS==='foto'&&CLIPS[k]&&cls!=='mini'&&cls!=='card')return `<div class="ph ${cls||''}"><video src="${CLIPS[k]}" muted loop autoplay playsinline preload="auto"></video></div>`;
+function visEl(k,cls){const sg=typeof segEl==='function'?segEl(k,cls):null;if(sg)return sg;if(VIS==='foto'&&CLIPS[k]&&cls!=='mini'&&cls!=='card')return `<div class="ph ${cls||''}"><video src="${CLIPS[k]}" muted loop autoplay playsinline preload="auto"></video></div>`;
  if(VIS==='foto'&&PH[k]){const p=PH[k];return `<div class="ph ${cls||''}"><img src="${p[0]}" alt="" loading="lazy" decoding="async">${p[1]?`<img src="${p[1]}" alt="" loading="lazy" decoding="async" class="b">`:''}</div>`}return figEl(k,cls)}
-const vt=k=>(PH[k]||CLIPS[k])?`<button class="vt" data-vis="${k}">${VIS==='foto'?'Ver dibujo animado':(CLIPS[k]?'Ver video':'Ver fotos')}</button>`:'';
+const vt=k=>(PH[k]||CLIPS[k]||(typeof CLIPSEG!=='undefined'&&CLIPSEG[k]))?`<button class="vt" data-vis="${k}">${VIS==='foto'?'Ver dibujo animado':(CLIPS[k]?'Ver video':'Ver fotos')}</button>`:'';
 // ---------- videos de los TikToks (guardados solo en este teléfono) ----------
 function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('plan-rugby',1);r.onupgradeneeded=()=>r.result.createObjectStore('clips');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
 async function idbPut(map){try{const db=await idb();const tx=db.transaction('clips','readwrite');for(const k in map)tx.objectStore('clips').put(map[k],k);await new Promise(r=>{tx.oncomplete=r;tx.onerror=r})}catch(e){}}
 async function idbAll(){try{const db=await idb();return await new Promise(res=>{const out={};const tx=db.transaction('clips');const c=tx.objectStore('clips').openCursor();c.onsuccess=()=>{const cur=c.result;if(cur){out[cur.key]=cur.value;cur.continue()}else res(out)};c.onerror=()=>res(out)})}catch(e){return{}}}
 function setClips(map){for(const k in map){if(!EX[k])continue;try{if(CLIPS[k])URL.revokeObjectURL(CLIPS[k])}catch(e){}CLIPS[k]=URL.createObjectURL(map[k])}renderClipBox();if(tab==='semana')renderWeek();else if(tab==='ejercicios')renderLib();else if(tab==='pasadas')renderVids()}
-function renderClipBox(){const n=Object.keys(CLIPS).length;document.querySelectorAll('.clipbox').forEach(el=>{el.classList.toggle('done',n>0);el.querySelector('.cbt').innerHTML=n?`<b>${n} ejercicios con video</b> de tus TikToks, guardados en este teléfono.`:`<b>Cargá los videos de los ejercicios</b>: elegí el archivo <i>Videos-Plan-Rugby.zip</i> que te pasé en el chat.`;el.querySelector('.cbb').textContent=n?'Volver a cargar':'Cargar videos'})}
+function renderClipBox(){const n=Object.keys(CLIPS).length;document.querySelectorAll('.clipbox').forEach(el=>{el.classList.toggle('done',n>0);el.querySelector('.cbt').innerHTML=n?`<b>${n} ejercicios con video</b> de tus TikToks, guardados en este teléfono.`:`<b>Videos de ejercicios</b>: cargá el archivo <i>Videos-Plan-Rugby.zip</i> que te pasé en el chat y 43 ejercicios se ven en video en vez de foto. Para importar una rutina de un video tuyo, andá a Métodos.`;el.querySelector('.cbb').textContent=n?'Volver a cargar':'Cargar videos'})}
 async function loadClipFiles(files){const map={};const st=document.querySelectorAll('.clipbox .cbt');st.forEach(s=>s.textContent='Cargando videos…');
  for(const f of files){const nm=f.name.toLowerCase();
   if(nm.endsWith('.zip')){try{const z=await JSZip.loadAsync(f);for(const [p,e] of Object.entries(z.files)){const m=p.match(/([a-z0-9]+)\.mp4$/i);if(m&&!e.dir&&EX[m[1]]){const ab=await e.async('arraybuffer');map[m[1]]=new Blob([ab],{type:'video/mp4'})}}}catch(err){st.forEach(s=>s.textContent='No pude abrir el .zip. Probá de nuevo.');return}}
@@ -894,7 +904,7 @@ function renderWeek(){
  const s=resolve(week[sel]);
  const og=(lab,arr)=>`<optgroup label="${lab}">${arr.map(([k,n])=>`<option value="${k}"${week[sel]===k?' selected':''}>${esc(n)}</option>`).join('')}</optgroup>`;
  const ent=f=>Object.entries(SES).filter(([k])=>f(k)).map(([k,v])=>[k,v.n]);
- const opts=og('Club',[['G1','Gimnasio día 1'],['G2','Gimnasio día 2'],['G3','Gimnasio día 3'],...ent(k=>/^C[45]$/.test(k))])+og('De los videos',ent(k=>/^V/.test(k)))+og('Campo',ent(k=>/^C[IU]$/.test(k)))+og('Casa y movilidad',ent(k=>/^[MH]/.test(k)))+`<option value="R"${week[sel]==='R'?' selected':''}>Descanso</option>`;
+ const opts=og('Club',[['G1','Gimnasio día 1'],['G2','Gimnasio día 2'],['G3','Gimnasio día 3'],...ent(k=>/^C[45]$/.test(k))])+og('De los videos',ent(k=>/^V/.test(k)))+og('Campo',ent(k=>/^C[IU]$/.test(k)))+og('Casa y movilidad',ent(k=>/^[MH]/.test(k)))+(ent(k=>/^U/.test(k)).length?og('Mis rutinas',ent(k=>/^U/.test(k))):'')+`<option value="R"${week[sel]==='R'?' selected':''}>Descanso</option>`;
  let h=`<div class="dhead"><div><p class="dn">${DAYS[sel]}${sel===todayIdx?' · hoy':''}</p><h2>${s?esc(s.n):'Descanso'}</h2>${s?`<p class="meta"><span class="tag" style="--tc:${TYPE[s.ty][1]}">${TYPE[s.ty][0]}</span><span class="src">${esc(s.src)}</span><span class="min ${sesMin(s)>60?'over':''}">≈ ${sesMin(s)} min</span></p>`:''}</div>
  ${s?balHTML(s):''}<label class="chg">Cambiar<select id="swap">${opts}</select></label></div>`;
  if(!s){h+=`<p class="empty">Día libre. Si te queda un rato, la sesión de <b>Espalda y piernas</b> te ayuda a recuperar.</p>`}
@@ -915,7 +925,7 @@ function renderHist(){
 function renderVids(){
  $('#vses').innerHTML=Object.entries(SES).filter(([k])=>/^V/.test(k)).map(([k,s])=>`<div class="vs"><div class="vsh"><span class="tag" style="--tc:${TYPE[s.ty][1]}">${TYPE[s.ty][0]}</span><span class="min ${sesMin(s)>60?'over':''}">≈ ${sesMin(s)} min</span></div><h4>${esc(s.n)}</h4><p class="src">${esc(s.src)}</p><p>${esc(s.note||'')}</p>${balHTML(s)}<div class="vsb"><button class="chip on" data-start="${k}">Empezar</button><button class="chip" data-put="${k}">Poner el ${DAYS[sel].toLowerCase()}</button></div></div>`).join('');
 }
-function setTab(t){if(t==='ejercicios'||t==='semana')setTimeout(renderClipBox,0);tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+t);if(t==='ejercicios')renderLib();if(t==='pasadas'){renderHist();renderVids()}if(t==='progreso')renderProg();watch(document.body)}
+function setTab(t){if(t==='ejercicios'||t==='semana')setTimeout(renderClipBox,0);tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+t);if(t==='ejercicios')renderLib();if(t==='pasadas'){renderHist();renderVids();renderImport()}if(t==='progreso')renderProg();watch(document.body)}
 
 // ---------- GPS: corridas y pasadas medidas con el celular ----------
 const GPS={w:null,pts:[],dist:0,t0:0,acc:0,spd:0,max:0,paused:false,pauseAt:0,pausedMs:0,err:'',cb:null};
@@ -970,6 +980,58 @@ function runMain(){const s=GR.state;
 setInterval(()=>{if(!$('#gps').hidden&&GR.state==='run')drawRun()},500);
 function renderRuns(){const r=LS.get('runs',[]);const el=$('#runs');if(!el)return;
  el.innerHTML=r.length?r.slice(-10).reverse().map(x=>`<div class="hr"><span>${esc(x.d)}${x.tg?' · objetivo '+distTxt(x.tg):''}</span><span class="ts"><i>${distTxt(x.m)}</i><i>${fmt(x.s)}</i><i>${pace(x.m,x.s)}/km</i><i>máx ${String(x.max).replace('.',',')} km/h</i></span></div>`).join(''):'<p class="empty">Todavía no hay corridas con GPS.</p>'}
+
+// ---------- Importar rutinas desde un video (con Claude) ----------
+let SAMPLE=null;const CLIPSEG={};const VIDURL={};
+(async()=>{try{if(window.claude&&window.claude.use){SAMPLE=await window.claude.use('sample')}}catch(e){SAMPLE=null}renderImport()})();
+function customAll(){return LS.get('custom',{})}
+function applyCustom(){const C=customAll();
+ for(const id in C){const s=C[id];SES[id]=s.ses;for(const k in s.ex){const x=s.ex[k];EX[k]=[x.n,x.a||'stand',x.c||'',x.cat||'g'];if(x.ph&&PH[x.ph])PH[k]=PH[x.ph];MUS[k]=x.m||['—','—'];QL[k]=x.q||'f';if(x.t1>x.t0)CLIPSEG[k]={id,t0:x.t0,t1:x.t1}}}}
+async function loadCustomVideos(){const m=await idbAll();for(const k in m){if(k.startsWith('vid_')){try{VIDURL[k.slice(4)]=URL.createObjectURL(m[k])}catch(e){}}}}
+function segEl(k,cls){const s=CLIPSEG[k];const u=s&&VIDURL[s.id];if(!u||VIS!=='foto'||cls==='mini'||cls==='card')return null;
+ return `<div class="ph ${cls||''}"><video src="${u}#t=${s.t0},${s.t1}" muted playsinline autoplay preload="auto" data-t0="${s.t0}" data-t1="${s.t1}" class="seg"></video></div>`}
+setInterval(()=>{document.querySelectorAll('video.seg').forEach(v=>{const a=+v.dataset.t0,b=+v.dataset.t1;if(v.readyState>0&&(v.currentTime<a-0.3||v.currentTime>b)){try{v.currentTime=a;v.play().catch(()=>{})}catch(e){}}})},250);
+async function grabFrames(file,onp){const url=URL.createObjectURL(file);const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=url;
+ await new Promise((r,j)=>{v.onloadedmetadata=r;v.onerror=()=>j(new Error('video'));setTimeout(()=>j(new Error('timeout')),20000)});
+ const D=v.duration||0;if(!D)throw new Error('video');const N=Math.max(6,Math.min(18,Math.round(D/3)));const cv=document.createElement('canvas');const W=360;cv.width=W;cv.height=Math.round(W*(v.videoHeight||640)/(v.videoWidth||360));const ctx=cv.getContext('2d');
+ try{await v.play();v.pause()}catch(e){}
+ const out=[];for(let i=0;i<N;i++){const t=Math.min(D-0.2,(i+0.5)*D/N);v.currentTime=t;await new Promise(r=>{const f=()=>{v.removeEventListener('seeked',f);r()};v.addEventListener('seeked',f);setTimeout(r,2500)});
+  ctx.drawImage(v,0,0,cv.width,cv.height);const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.72));out.push({t:+t.toFixed(1),b});onp&&onp(i+1,N)}
+ URL.revokeObjectURL(url);return{frames:out,D}}
+function libList(){return Object.entries(EX).filter(([k])=>!k.startsWith('u')).map(([k,v])=>k+'='+v[0]).join('; ')}
+async function importVideo(file){const st=$('#impst');const set=t=>{st.textContent=t;st.classList.toggle('ok',/^Listo/.test(t))};
+ if(!SAMPLE){set('Esta función usa a Claude: abrí Plan Rugby desde Claude para importar.');return}
+ try{set('Leyendo el video…');const {frames,D}=await grabFrames(file,(i,n)=>set(`Mirando el video… ${i}/${n}`));
+  set('Claude está armando la rutina…');
+  const prompt=`Sos preparador físico de rugby. Te paso ${frames.length} fotogramas de un video de redes sociales (duración ${D.toFixed(0)} s). Los tiempos de cada fotograma, en orden, son: ${frames.map(f=>f.t).join(', ')} segundos.
+Tarea: reconstruí la rutina que muestra el video. Usá el texto que aparezca en pantalla (series, repeticiones, tiempos, porcentajes) tal cual. Si algo no se ve, sugerilo y aclaralo en "notas".
+Para cada ejercicio indicá en qué segundos del video se lo ve (inicio y fin), para mostrar ese pedazo como referencia.
+Si el ejercicio coincide con uno de esta biblioteca, poné su clave en "clave"; si no, null. Biblioteca: ${libList()}.
+Respondé SOLO con JSON válido, sin texto extra, con esta forma:
+{"nombre":"nombre corto de la rutina","notas":"qué se ve y qué es sugerido, 1-2 frases","bloques":[{"nombre":"...","tipo":"circuito" o "series","vueltas":3,"descanso":60,"ejercicios":[{"clave":null,"nombre":"nombre en español","dosis":"10" o "30\\"" o "4x6" o "10 c/l","como":"cómo se hace en 1-2 frases","inicio":12.5,"fin":18,"cualidad":"p|f|h|n|a|m"}]}]}
+cualidad: p potencia, f fuerza, h hipertrofia/accesorio, n core, a acondicionamiento, m movilidad. Si el video no muestra una rutina de ejercicios, devolvé {"error":"motivo"}.`;
+  const r=await SAMPLE(prompt,{images:frames.map(f=>f.b),modelTier:'complex'});
+  let j;try{j=JSON.parse((r.text||'').replace(/^[^{]*/,'').replace(/[^}]*$/,''))}catch(e){set('No pude leer la respuesta. Probá de nuevo.');return}
+  if(j.error||!j.bloques||!j.bloques.length){set('No encontré una rutina en ese video'+(j.error?': '+j.error:'.'));return}
+  const id='U'+Date.now().toString(36);const ex={};const b=[];let n=0;
+  for(const bl of j.bloques){const its=[];for(const e of (bl.ejercicios||[])){const k='u'+id.slice(1)+'_'+(n++);const lib=e.clave&&EX[e.clave]?e.clave:null;
+    ex[k]={n:String(e.nombre||'Ejercicio').slice(0,60),a:lib?EX[lib][1]:'stand',c:String(e.como||'').slice(0,300),cat:'g',ph:lib||null,m:lib?MUS[lib]:['—','—'],q:'pfhnam'.includes(e.cualidad)&&e.cualidad?e.cualidad:(lib?QL[lib]:'f'),t0:+e.inicio||0,t1:+e.fin||0};
+    its.push([k,String(e.dosis||'10').slice(0,20)])}
+   if(!its.length)continue;
+   if(bl.tipo==='series'&&its.length===1&&/^\d+\s*x\s*\d+/i.test(its[0][1]))b.push({n:String(bl.nombre||'Bloque').slice(0,50),k:'s',ex:its[0][0],sets:its[0][1].replace(/\s/g,'').toLowerCase(),rest:+bl.descanso||90});
+   else b.push({n:String(bl.nombre||'Bloque').slice(0,50),k:'c',rounds:Math.max(1,Math.min(10,+bl.vueltas||1)),rest:+bl.descanso||60,it:its})}
+  if(!b.length){set('No encontré ejercicios claros en ese video.');return}
+  const ses={sh:'Mía',n:String(j.nombre||'Rutina del video').slice(0,50),ty:'g',src:'Importada de tu video',note:String(j.notas||'').slice(0,400),b:[ARTIC,...b]};
+  const C=customAll();C[id]={ses,ex};LS.set('custom',C);
+  await idbPut({['vid_'+id]:file});VIDURL[id]=URL.createObjectURL(file);
+  applyCustom();set(`Listo: «${ses.n}» quedó en Mis rutinas.`);renderImport();renderVids()
+ }catch(e){set(e&&e.code==='not_granted'?'Necesito tu permiso para usar a Claude. Tocá de nuevo y aceptá.':e&&e.code==='rate_limited'?'Claude está ocupado, probá en un minuto.':'No pude procesar el video. Probá con otro o más corto.')}}
+function exportCode(id){const C=customAll();return 'PR1:'+btoa(unescape(encodeURIComponent(JSON.stringify({id,...C[id]}))))}
+function importCode(code){try{const j=JSON.parse(decodeURIComponent(escape(atob(code.trim().replace(/^PR1:/,'')))));if(!j.id||!j.ses)throw 0;const C=customAll();C[j.id]={ses:j.ses,ex:j.ex};LS.set('custom',C);applyCustom();return j.id}catch(e){return null}}
+function renderImport(){const el=$('#mine');if(!el)return;const C=customAll();const ids=Object.keys(C);
+ $('#imphint').textContent=SAMPLE?'Subí un video de una rutina (TikTok, Instagram, YouTube): Claude mira el video, arma la rutina con series y repeticiones, y en cada ejercicio te muestra el pedazo del video donde se hace.':'Importar con IA funciona cuando abrís Plan Rugby desde Claude. Ahí, en cada rutina, tocá «Pasar al celular» y pegá el código acá abajo.';
+ $('#impbox').classList.toggle('noai',!SAMPLE);
+ el.innerHTML=ids.length?ids.map(id=>{const s=C[id].ses;return `<div class="vs"><div class="vsh"><span class="tag" style="--tc:var(--g)">Mía</span><span class="min">≈ ${sesMin(s)} min</span>${VIDURL[id]?'<span class="vbadge">con video</span>':''}</div><h4>${esc(s.n)}</h4><p>${esc(s.note||'')}</p><div class="vsb"><button class="chip on" data-start="${id}">Empezar</button><button class="chip" data-put="${id}">Poner el ${DAYS[sel].toLowerCase()}</button><button class="chip" data-share="${id}">Pasar al celular</button>${VIDURL[id]?'':`<label class="chip">Cargar su video<input type="file" accept="video/*" hidden data-vidfor="${id}"></label>`}<button class="chip" data-del="${id}">Borrar</button></div></div>`}).join(''):'<p class="empty">Todavía no importaste ninguna rutina.</p>'}
 
 // ---------- progreso ----------
 function renderProg(){
@@ -1095,6 +1157,9 @@ document.addEventListener('click',e=>{
  const aj=e.target.closest('[data-adj]');if(aj&&P&&P.run){P.end+=(+aj.dataset.adj)*1000;step();return}
  if(e.target.closest('#bwadd')){const v=parseFloat($('#bwin').value);if(v>20&&v<300){const bw=LS.get('bw',[]);const dl=new Date().toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'});if(bw.length&&bw[bw.length-1].d===dl)bw.pop();bw.push({d:dl,kg:v});LS.set('bw',bw.slice(-200));$('#bwin').value='';renderProg()}return}
  if(e.target.closest('#go')){start(week[sel]);return}
+ const sh=e.target.closest('[data-share]');if(sh){const code=exportCode(sh.dataset.share);try{navigator.clipboard.writeText(code).then(()=>{$('#impst').textContent='Código copiado. Abrí la app del celular, Métodos → «Pegar rutina».'}).catch(()=>{$('#pastebox').value=code;$('#impst').textContent='Copiá el código del cuadro y pegalo en la app del celular.'})}catch(err){$('#pastebox').value=code}return}
+ const dl=e.target.closest('[data-del]');if(dl){const C=customAll();delete C[dl.dataset.del];LS.set('custom',C);delete SES[dl.dataset.del];week=week.map(c=>c===dl.dataset.del?'R':c);LS.set('week',week);renderImport();return}
+ if(e.target.closest('#pastebtn')){const id=importCode($('#pastebox').value);$('#impst').textContent=id?'Rutina agregada a Mis rutinas. Si querés ver los pedazos del video, tocá «Cargar su video» y elegí el mismo video.':'Ese código no es válido.';if(id){$('#pastebox').value='';renderImport()}return}
  const stt=e.target.closest('[data-start]');if(stt){start(stt.dataset.start);return}
  const pu=e.target.closest('[data-put]');if(pu){week[sel]=pu.dataset.put;LS.set('week',week);renderWeek();setTab('semana');return}
  const x=e.target.closest('[data-ex]');if(x&&!e.target.closest('#player')){openEx(x.dataset.ex);return}
@@ -1111,11 +1176,12 @@ document.addEventListener('click',e=>{
  const tg=e.target.closest('[data-tg]');if(tg&&GR.state!=='run'){GR.target=+tg.dataset.tg;LS.set('gpsTarget',GR.target);drawRun();return}
 });
 document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;renderLib()}});
-document.addEventListener('change',e=>{if(e.target.classList&&e.target.classList.contains('cbin')&&e.target.files.length){loadClipFiles([...e.target.files]);e.target.value='';return}if(e.target.id==='swap'){week[sel]=e.target.value;LS.set('week',week);renderWeek()}});
+document.addEventListener('change',e=>{if(e.target.id==='impin'&&e.target.files[0]){importVideo(e.target.files[0]);e.target.value='';return}
+ if(e.target.dataset&&e.target.dataset.vidfor&&e.target.files[0]){const id=e.target.dataset.vidfor,f=e.target.files[0];idbPut({['vid_'+id]:f}).then(()=>{VIDURL[id]=URL.createObjectURL(f);renderImport()});return}if(e.target.classList&&e.target.classList.contains('cbin')&&e.target.files.length){loadClipFiles([...e.target.files]);e.target.value='';return}if(e.target.id==='swap'){week[sel]=e.target.value;LS.set('week',week);renderWeek()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#modal').hidden)$('#modal').hidden=true;else if(P)close()}
  if(P&&e.key===' '){e.preventDefault();P.done?close():main()}});
 document.querySelectorAll('[data-b]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.b===block));
-renderWeek();setTab('semana');idbAll().then(m=>{if(Object.keys(m).length)setClips(m);else renderClipBox()});
+applyCustom();loadCustomVideos().then(()=>{if(tab==='pasadas')renderImport()});renderWeek();setTab('semana');idbAll().then(m=>{if(Object.keys(m).length)setClips(m);else renderClipBox()});
 }
 
 </script>
